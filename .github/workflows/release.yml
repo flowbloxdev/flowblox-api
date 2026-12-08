@@ -1,0 +1,61 @@
+name: Release PHP API
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  package:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate tag and main ancestry
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Install PHP runtime for offline checks
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-zip php-mysql
+      - name: Check PHP and run offline tests
+        run: |
+          find api tests -name '*.php' -not -path '*/phpmailer/*' -print0 | xargs -0 -n1 php -l
+          php tests/virus-total-rate-limit.php
+          php tests/project-notice.php
+          php tests/instance-config.php
+          php tests/upload-validation.php
+      - name: Build deployment ZIP and checksum
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: ./scripts/Build-FlowBloxApiRelease.ps1 -Tag $env:RELEASE_TAG
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: php-api-release
+          path: artifacts/*
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: php-api-release
+          path: artifacts
+      - name: Publish new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" artifacts/* --verify-tag --title "FlowBlox API $RELEASE_TAG" --generate-notes

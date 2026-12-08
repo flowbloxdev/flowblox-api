@@ -1,0 +1,22 @@
+{
+  "ac43f8d2b7b41490a633860a98bd9145": {
+    "Name": "Search Knowledge Sources (SQLite)",
+    "Classification": "Function"
+  },
+  "e267c48d7dccad99d9454364016bd03c": {
+    "Name": "File2Text",
+    "Classification": "Function"
+  },
+  "e1e6d36f6a6356f83b8ee5b03246e4e9": {
+    "Name": "CloudAIPrompt",
+    "Classification": "Function"
+  },
+  "e72c9ddb3f786a26e6cc7dec8838fe57": {
+    "Name": "ConfluencePages",
+    "Classification": "Function"
+  },
+  "65948cfe45661e3c2f72c19e92864240": {
+    "Name": "MailServerSettings",
+    "Classification": "Function"
+  }
+}

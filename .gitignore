@@ -1,0 +1,39 @@
+# Local tools and workstation state
+.vs/
+.idea/
+.vscode/
+.agents/
+.codex/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+*.bak
+*~
+
+# Real configuration is private. Only templates and access rules are versioned.
+.env
+.env.*
+!.env.example
+/api/config/*
+!/api/config/*.example.php
+!/api/config/.htaccess
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Runtime state and logs; retain the Apache deny rule.
+/api/_ratelimit/*
+!/api/_ratelimit/.htaccess
+/api/jobs/logs/
+*.log
+
+# Generated release packages and local dependencies.
+/artifacts/
+/vendor/
+/node_modules/
+/test-results/
+/coverage/

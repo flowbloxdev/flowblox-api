@@ -1,0 +1,8 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:\.git|\.github|docs|tests|scripts)(?:/|$) - [F,L]
+</IfModule>
+<FilesMatch "(?i)^(?:AGENTS\.md|README\.md|QUICKSTART\.md|\.gitignore|\.env.*)$">
+    Require all denied
+</FilesMatch>

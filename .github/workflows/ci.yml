@@ -1,0 +1,43 @@
+name: API checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      database:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+          MARIADB_ROOT_HOST: '%'
+        ports:
+          - 33079:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install PHP extensions
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-zip php-mysql php-curl php-gd
+      - name: Syntax and offline tests
+        run: |
+          find api tests -name '*.php' -not -path '*/phpmailer/*' -print0 | xargs -0 -n1 php -l
+          php tests/virus-total-rate-limit.php
+          php tests/project-notice.php
+          php tests/instance-config.php
+          php tests/upload-validation.php
+      - name: Isolated access-control and dependency tests
+        env:
+          FLOWBLOX_RUN_DB_TESTS: '1'
+          FLOWBLOX_TEST_MYSQL_PORT: '33079'
+        run: |
+          php tests/api-security.php
+          php tests/subflow-dependencies.php

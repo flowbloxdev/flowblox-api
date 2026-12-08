@@ -1,0 +1,10 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} ^(.*)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+    RewriteRule ^(?:_private|config|helpers|constants|jobs|tools|_ratelimit)(?:/|$) - [F,L]
+</IfModule>
+<FilesMatch "^(?:db_connect|api_bootstrap|api_helper|mailer|session_verification)\.php$">
+    Require all denied
+</FilesMatch>

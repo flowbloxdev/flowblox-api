@@ -1,0 +1,7 @@
+-- Additive, retry-safe SQL/PHP migrations; do not edit scripts already deployed.
+-- Existing 001_*.sql names and flowblox_db_migration_script_0.sql, _1.sql, ... are supported.
+-- PHP files return a callable(mysqli $conn); never commit inside a migration.
+-- Both file types run in natural numeric filename order; applied names are tracked in FbSchemaMigration.
+-- The schema advisory lock covers fresh installation and migration on every bootstrap.
+-- MySQL DDL may commit implicitly: check existing columns/indexes before adding them.
+-- See docs/download-statistics.md. No filesystem JSON checkpoint is used.
