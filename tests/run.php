@@ -8,6 +8,7 @@ if (in_array('--database', $argv, true)) {
         exit(1);
     }
     $suites[] = 'api-security.php';
+    $suites[] = 'project-revisions.php';
     $suites[] = 'subflow-dependencies.php';
 }
 $failed = 0;

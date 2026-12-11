@@ -7,6 +7,7 @@ require_once 'constants/project_visibility.php';
 require_once 'helpers/project_search_helper.php';
 require_once 'helpers/project_usage.php';
 require_once 'helpers/project_dependencies.php';
+require_once 'helpers/project_revision.php';
 require_once 'helpers/virus_scan_helper.php';
 
 header('Content-Type: application/json');
@@ -158,7 +159,7 @@ switch ($method) {
 		}
 
 		$guid = bin2hex(random_bytes(16));
-		$now = date('Y-m-d H:i:s');
+		$now = $conn->query("SELECT DATE_FORMAT(CURRENT_TIMESTAMP(6), '%Y-%m-%d %H:%i:%s.%f')")->fetch_row()[0];
 
 		$conn->begin_transaction();
 		try {
@@ -207,7 +208,7 @@ switch ($method) {
             $resolve->execute();
 			fb_validateProjectDependencies($conn, $projectId, $userId);
 			$conn->commit();
-			echo json_encode(['projectGuid' => $guid]);
+			echo json_encode(['projectGuid' => $guid, 'UpdatedAt' => $now, 'Revision' => 1]);
 
 		} catch (Exception $e) {
 			$conn->rollback();
@@ -256,8 +257,18 @@ switch ($method) {
 			exit;
 		}
 
-		$projectId = (int)$project['ProjectID'];
-		$currentName = $project['Name'];
+        $expectedRevision = null;
+        if (array_key_exists('ExpectedRevision', $data)) {
+            $expectedRevision = $data['ExpectedRevision'];
+            if (!is_int($expectedRevision) || $expectedRevision < 1) {
+                http_response_code(400);
+                echo json_encode(['error' => 'ExpectedRevision must be a positive JSON integer',
+                    'errorCode' => 'INVALID_EXPECTED_REVISION']);
+                exit;
+            }
+        }
+
+        $projectId = (int)$project['ProjectID'];
 
 		// Only treat fields as "requested for update" if they have a meaningful value
 		$nameProvided = array_key_exists('Name', $data) && $data['Name'] !== null && trim((string)$data['Name']) !== '';
@@ -280,11 +291,28 @@ switch ($method) {
 		// Content: update only if non-empty was provided
 		$hasContent = array_key_exists('ContentBase64', $data) && $data['ContentBase64'] !== null && $data['ContentBase64'] !== '';
 
-		$updatedAt = date('Y-m-d H:i:s');
-
-		$conn->begin_transaction();
-		try {
-			$didUpdateAnything = false;
+        $conn->begin_transaction();
+        try {
+            // Recheck identity, ownership and revision under the same lock as every write.
+            $lockedProject = fb_lockProjectRevision($conn, $formattedGuid);
+            if (!$lockedProject || (int)$lockedProject['CreatedBy'] !== $userId) {
+                $conn->rollback();
+                http_response_code($lockedProject ? 403 : 404);
+                echo json_encode(['error' => $lockedProject ? 'Unauthorized' : 'Project not found',
+                    'errorCode' => $lockedProject ? 'PROJECT_ACCESS_DENIED' : 'PROJECT_NOT_FOUND']);
+                exit;
+            }
+            if ($expectedRevision !== null && $expectedRevision !== (int)$lockedProject['Revision']) {
+                $conn->rollback();
+                http_response_code(409);
+                echo json_encode(['error' => 'Project was modified since the supplied revision',
+                    'errorCode' => 'PROJECT_REVISION_CONFLICT', 'Revision' => (int)$lockedProject['Revision'],
+                    'UpdatedAt' => $lockedProject['UpdatedAt']]);
+                exit;
+            }
+            $updatedAt = $conn->query("SELECT DATE_FORMAT(CURRENT_TIMESTAMP(6), '%Y-%m-%d %H:%i:%s.%f')")->fetch_row()[0];
+            $revision = fb_nextProjectRevision((int)$lockedProject['Revision']);
+            $didUpdateAnything = false;
 
 			// 1) Metadata update (only fields that are truly present + valid)
 			$set = [];
@@ -368,9 +396,13 @@ switch ($method) {
 				exit;
 			}
 
-			fb_validateProjectDependencies($conn, $projectId, $userId);
-			$conn->commit();
-			echo json_encode(['success' => true]);
+            fb_validateProjectDependencies($conn, $projectId, $userId);
+            // Exactly one revision per accepted request, even when both metadata and content changed.
+            $revisionUpdate = $conn->prepare('UPDATE FbProject SET Revision = ? WHERE ProjectID = ?');
+            $revisionUpdate->bind_param('ii', $revision, $projectId);
+            $revisionUpdate->execute();
+            $conn->commit();
+            echo json_encode(['success' => true, 'UpdatedAt' => $updatedAt, 'Revision' => $revision]);
 
 		} catch (Exception $e) {
 			$conn->rollback();

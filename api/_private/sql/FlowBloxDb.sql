@@ -71,7 +71,8 @@ CREATE TABLE `FbProject` (
     `Content` LONGBLOB NULL,               	 -- serialized *.fbprj
     `CreatedBy` INT NOT NULL,
     `CreatedAt` DATETIME NOT NULL,
-    `UpdatedAt` DATETIME NOT NULL,
+    `UpdatedAt` DATETIME(6) NOT NULL,
+    `Revision` BIGINT NOT NULL DEFAULT 1,
     `DownloadCount` BIGINT UNSIGNED NOT NULL DEFAULT 0,
 	PRIMARY KEY (`ProjectID`),
 	UNIQUE KEY `UX_FbProject_Guid` (`Guid`),

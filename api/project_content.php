@@ -34,7 +34,7 @@ switch ($method) {
 
         // Fetch minimal access info + content
         $stmt = $conn->prepare(
-            "SELECT p.ProjectID, p.Guid, p.CreatedBy, p.Visibility, p.Content
+            "SELECT p.ProjectID, p.Guid, p.CreatedBy, p.Visibility, p.Content, p.Revision, p.UpdatedAt
              FROM FbProject p
              WHERE p.Guid = ?
              LIMIT 1"
@@ -84,7 +84,8 @@ switch ($method) {
 		}
 
         fb_recordDownload($conn, 'project', (int)$project['ProjectID']);
-        echo json_encode(['Content' => $contentBase64]);
+        echo json_encode(['Content' => $contentBase64, 'Revision' => (int)$project['Revision'],
+            'UpdatedAt' => $project['UpdatedAt']]);
         break;
     }
 

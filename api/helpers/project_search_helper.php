@@ -113,6 +113,7 @@ function searchProjects($conn, $params, &$total = null) {
             p.CreatedBy,
             p.CreatedAt,
             p.UpdatedAt,
+            p.Revision,
 
             v.VersionNumber,
             v.DownloadCount AS VersionDownloadCount,
@@ -169,6 +170,7 @@ function searchProjects($conn, $params, &$total = null) {
                 'Visibility' => (int)$row['Visibility'],
                 'CreatedAt' => $row['CreatedAt'],
                 'UpdatedAt' => $row['UpdatedAt'],
+                'Revision' => (int)$row['Revision'],
                 'CreatedBy' => (int)$row['CreatedBy'],
                 'Versions' => []
             ];

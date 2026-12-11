@@ -32,7 +32,7 @@ Read the repository-root `AGENTS.md` first. This directory serves an existing PH
 
 `constants/project_visibility.php`: `0` private, `1` public, `2` dedicated. Anonymous discovery returns public projects. `mine` requires login. Read access to stable version metadata/content uses `helpers/project_access.php`; never expose private existence or version history to unauthorized users. Mutation endpoints enforce ownership; projects with stable versions cannot be deleted through ordinary project deletion.
 
-Project DTOs contain `Guid`, `Name`, `Description`, `Visibility`, `CreatedBy`, `CreatedAt`, `UpdatedAt`, `Versions`, `DownloadCount`, `Relevance`, `Classification`, `UsedByCount`. Version DTOs also expose `DownloadCount`. `CreatedBy` is a user ID, not a username. Public `userinfo.php?id=<id>` returns the shared profile shape with only `UserName` filled; names, email and products stay empty. Token profile behavior is different and must remain private. See `../docs/userinfo.md`.
+Project DTOs contain `Guid`, `Name`, `Description`, `Visibility`, `CreatedBy`, `CreatedAt`, `UpdatedAt`, `Revision`, `Versions`, `DownloadCount`, `Relevance`, `Classification`, `UsedByCount`. Version DTOs also expose `DownloadCount`. `CreatedBy` is a user ID, not a username. Public `userinfo.php?id=<id>` returns the shared profile shape with only `UserName` filled; names, email and products stay empty. Token profile behavior is different and must remain private. See `../docs/userinfo.md`.
 
 `projects.php` accepts optional `limit` (1–100; default 100) and `offset` (non-negative; default 0). It still returns the existing JSON array. `X-Total-Count`, `X-Page-Count`, `X-Page-Size`, `X-Offset` carry paging metadata. Counts and result rows use identical access/search filters. The SQL orders by central relevance (currently download totals), pages projects before joining versions, and uses a project-ID tie-breaker for deterministic ordering. See `../docs/download-statistics.md` for counting and schema migration rules. See `../docs/project-pagination.md` for examples and edge cases.
 
@@ -42,6 +42,10 @@ Classification/filtering and idempotent reference synchronization are documented
 and list responses remain unchanged. `helpers/project_notice.php` rechecks access, bounds the compressed archive and
 the selected `project_file.json`, handles UTF-8 BOM, and returns only its root Notice. It never counts as a download.
 An empty notice is `""`; an unreadable archive is `null`. No schema change or persisted Markdown copy is needed.
+
+Project create/update revision responses and optional atomic `ExpectedRevision` checks are documented in
+`../docs/project-revisions.md`. Working revisions start at 1 and advance once per successful metadata/content request; UpdatedAt remains display metadata.
+Omitted conditions retain legacy behavior. Content responses include Revision and UpdatedAt from the same row as Content.
 
 ## Jobs and state
 

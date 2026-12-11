@@ -115,7 +115,7 @@ final class ApiSecurityFixture extends DatabaseFixture
         return ['status' => (int) ($match[1] ?? 0), 'body' => json_decode((string) $raw, true), 'raw' => $raw];
     }
 
-    public function startTestServer(bool $automatic, bool $allowLocalHttp = true): void
+    public function startTestServer(bool $automatic, bool $allowLocalHttp = true, ?string $router = null): void
     {
         if (is_resource($this->process)) {
             proc_terminate($this->process);
@@ -133,7 +133,9 @@ final class ApiSecurityFixture extends DatabaseFixture
         $env['FLOWBLOX_AUTO_MAINTENANCE'] = $automatic ? '1' : '0';
         $env['FLOWBLOX_ALLOW_HTTP_ADMIN'] = $allowLocalHttp ? '1' : '0';
         unset($env['FLOWBLOX_ADMIN_KEY_SHA256']);
-        $this->process = proc_open([PHP_BINARY, '-S', $address, '-t', $this->root],
+        $command = [PHP_BINARY, '-S', $address, '-t', $this->root];
+        if ($router !== null) $command[] = $router;
+        $this->process = proc_open($command,
             [0 => ['pipe', 'r'], 1 => ['file', $this->testRoot . '/server.log', 'a'],
              2 => ['file', $this->testRoot . '/server.log', 'a']], $pipes, $this->root, $env);
         if (!is_resource($this->process)) {
